@@ -8,7 +8,7 @@ properties([
   ])
 ])
 
-helmDeploy(namespace: 'nginx') {
+helmDeployer(namespace: 'nginx') {
   aiAssistedDeploy(
     namespace  : env.NAMESPACE ?: 'nginx',
     release    : 'nginx',
