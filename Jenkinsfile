@@ -2,7 +2,7 @@
 
 properties([
   parameters([
-    string(name: 'OLLAMA_URL',   defaultValue: 'http://10.109.136.197:11434', description: 'Ollama base URL'),
+    string(name: 'OLLAMA_URL',   defaultValue: 'http://ollama.jenkins.svc.cluster.local:11434', description: 'Ollama base URL'),
     string(name: 'OLLAMA_MODEL', defaultValue: 'qwen2.5-coder:7b',                    description: 'Model used for failure analysis (must be pulled in Ollama)'),
     string(name: 'MAX_DEPLOY_ATTEMPTS', defaultValue: '2',                    description: 'Deploy attempts, including retries after an accepted AI fix')
   ])
@@ -13,7 +13,7 @@ helmDeploy(namespace: 'postgres') {
     namespace  : env.NAMESPACE ?: 'postgres',
     release    : 'postgres',
     logFile    : 'helm-deploy.log',
-    ollamaUrl  : params.OLLAMA_URL ?: 'http://10.109.136.197:11434',
+    ollamaUrl  : params.OLLAMA_URL ?: 'http://ollama.jenkins.svc.cluster.local:11434',
     model      : params.OLLAMA_MODEL ?: 'qwen2.5-coder:7b',
     maxAttempts: (params.MAX_DEPLOY_ATTEMPTS ?: '2') as int,
     approvalTimeoutMinutes: 30
