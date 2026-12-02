@@ -1,8 +1,9 @@
 @Library('jenkins-lib') _
 
-helmDeploy(namespace: 'nginx') {
+helmDeploy(namespace: 'postgres') {
   sh '''
+    echo "Deploying to namespace: $NAMESPACE"
     helm repo add bitnami https://charts.bitnami.com/bitnami
-    helm upgrade --install nginx bitnami/nginx -f values.yaml --rollback-on-failure --wait
+    helm upgrade --install postgres bitnami/postgresql -f values.yaml --rollback-on-failure --wait
   '''
 }
