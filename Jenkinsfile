@@ -1,9 +1,38 @@
 @Library('jenkins-lib') _
 
-helmDeploy(namespace: 'postgres') {
-  sh '''
-    echo "Deploying to namespace: $NAMESPACE"
-    helm repo add bitnami https://charts.bitnami.com/bitnami
-    helm upgrade --install postgres bitnami/postgresql -f values.yaml --rollback-on-failure --wait
-  '''
+properties([
+  parameters([
+    string(name: 'OLLAMA_URL',   defaultValue: 'http://10.109.136.197:11434', description: 'Ollama base URL'),
+    string(name: 'OLLAMA_MODEL', defaultValue: 'qwen2.5-coder:7b',                    description: 'Model used for failure analysis (must be pulled in Ollama)'),
+    string(name: 'MAX_DEPLOY_ATTEMPTS', defaultValue: '2',                    description: 'Deploy attempts, including retries after an accepted AI fix')
+  ])
+])
+
+helmDeploy(namespace: 'nginx') {
+  aiAssistedDeploy(
+    namespace  : env.NAMESPACE ?: 'nginx',
+    release    : 'nginx',
+    logFile    : 'helm-deploy.log',
+    ollamaUrl  : params.OLLAMA_URL ?: 'http://10.109.136.197:11434',
+    model      : params.OLLAMA_MODEL ?: 'qwen2.5-coder:7b',
+    maxAttempts: (params.MAX_DEPLOY_ATTEMPTS ?: '2') as int,
+    approvalTimeoutMinutes: 30
+  ) {
+    // Helm output goes to helm-deploy.log so it can be sent to Ollama on failure,
+    // and is still printed to the console.
+    sh '''
+      set +e
+      echo "Deploying to namespace: $NAMESPACE"
+      (
+        set -e
+        helm repo add bitnami https://charts.bitnami.com/bitnami --force-update
+        helm repo update bitnami
+        helm upgrade --install nginx bitnami/nginx -n "$NAMESPACE" -f values.yaml \
+          --rollback-on-failure --wait --timeout 5m
+      ) > helm-deploy.log 2>&1
+      rc=$?
+      cat helm-deploy.log
+      exit $rc
+    '''
+  }
 }
