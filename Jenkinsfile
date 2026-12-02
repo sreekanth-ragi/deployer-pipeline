@@ -8,10 +8,10 @@ properties([
   ])
 ])
 
-helmDeployer(namespace: 'nginx') {
-  aiAssistedDeploy(
-    namespace  : env.NAMESPACE ?: 'nginx',
-    release    : 'nginx',
+helmDeploy(namespace: 'postgres') {
+  aiDeployer(
+    namespace  : env.NAMESPACE ?: 'postgres',
+    release    : 'postgres',
     logFile    : 'helm-deploy.log',
     ollamaUrl  : params.OLLAMA_URL ?: 'http://10.109.136.197:11434',
     model      : params.OLLAMA_MODEL ?: 'qwen2.5-coder:7b',
@@ -27,7 +27,7 @@ helmDeployer(namespace: 'nginx') {
         set -e
         helm repo add bitnami https://charts.bitnami.com/bitnami --force-update
         helm repo update bitnami
-        helm upgrade --install nginx bitnami/nginx -n "$NAMESPACE" -f values.yaml \
+        helm upgrade --install postgres bitnami/postgresql -n "$NAMESPACE" -f values.yaml \
           --rollback-on-failure --wait --timeout 5m
       ) > helm-deploy.log 2>&1
       rc=$?
