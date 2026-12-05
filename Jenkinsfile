@@ -28,11 +28,12 @@ helmDeploy(namespace: 'litellm') {
       echo "Deploying to namespace: $NAMESPACE"
       (
         set -e
-        helm install redis oci://registry-1.docker.io/bitnamicharts/redis \
+        helm upgrade --install redis oci://registry-1.docker.io/bitnamicharts/redis \
                     --namespace $NAMESPACE \
                     --set architecture=standalone \
                     --set auth.password="Admin@123" \
-                    --set master.persistence.size=2Gi
+                    --set master.persistence.size=2Gi \
+                    --set global.StorageClass=rook-ceph-block \
       ) > helm-deploy.log 2>&1
       rc=$?
       cat helm-deploy.log
