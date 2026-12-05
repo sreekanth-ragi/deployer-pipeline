@@ -9,9 +9,9 @@ properties([
   ])
 ])
 
-helmDeploy(namespace: 'postgres') {
+helmDeploy(namespace: 'litellm') {
   aiDeployer(
-    namespace  : env.NAMESPACE ?: 'postgres',
+    namespace  : env.NAMESPACE ?: 'litellm',
     release    : 'postgres',
     logFile    : 'helm-deploy.log',
     ollamaUrl  : params.OLLAMA_URL ?: 'http://ollama.jenkins.svc.cluster.local:11434',
