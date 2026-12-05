@@ -12,7 +12,7 @@ properties([
 helmDeploy(namespace: 'litellm') {
   aiDeployer(
     namespace  : env.NAMESPACE ?: 'litellm',
-    release    : 'postgres',
+    release    : 'redis',
     logFile    : 'helm-deploy.log',
     ollamaUrl  : params.OLLAMA_URL ?: 'http://ollama.jenkins.svc.cluster.local:11434',
     ollamaModel: params.OLLAMA_MODEL ?: 'qwen2.5-coder:7b',
@@ -28,10 +28,11 @@ helmDeploy(namespace: 'litellm') {
       echo "Deploying to namespace: $NAMESPACE"
       (
         set -e
-        helm repo add bitnami https://charts.bitnami.com/bitnami --force-update
-        helm repo update bitnami
-        helm upgrade --install postgres bitnami/postgresql -n "$NAMESPACE" -f values.yaml \
-          --rollback-on-failure --wait --timeout 5m
+        helm install redis oci://registry-1.docker.io/bitnamicharts/redis \
+                    --namespace $NAMESPACE \
+                    --set architecture=standalone \
+                    --set auth.password="Admin@123" \
+                    --set master.persistence.size=2Gi
       ) > helm-deploy.log 2>&1
       rc=$?
       cat helm-deploy.log
