@@ -124,7 +124,7 @@ image:
   registry: docker.io
   repository: bitnami/postgresql
   tag: sha256-8e5143aaefb1a46693252f87a3119d2bc2564e1e74b27fed6b287a5437808c0e
-  digest: "sha256:de0cebe2f50c7ce8145cf8dea4b06195491c2fa37c25aefae6f0b0a9b15b1b73"
+  digest: ""
   ## Specify a imagePullPolicy
   ## ref: https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images
   ##
