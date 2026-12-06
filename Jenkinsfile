@@ -2,26 +2,30 @@
 
 properties([
   parameters([
-    string(name: 'OLLAMA_URL',   defaultValue: 'http://ollama.jenkins.svc.cluster.local:11434', description: 'Ollama base URL'),
-    string(name: 'OLLAMA_MODEL', defaultValue: 'qwen2.5-coder:7b',                    description: 'Model used for failure analysis (must be pulled in Ollama)'),
-    string(name: 'GEMINI_MODEL', defaultValue: 'gemini-3.6-flash',                    description: 'Gemini model for comparison (API key from credential apikey_gemini). Leave empty to skip Gemini.'),
-    string(name: 'MAX_DEPLOY_ATTEMPTS', defaultValue: '2',                    description: 'Deploy attempts, including retries after an accepted AI fix')
+    string(name: 'GATEWAY_URL',  defaultValue: 'http://litellm-litellm-gateway.litellm.svc.cluster.local:4000', description: 'LLM gateway (LiteLLM) base URL'),
+    string(name: 'OLLAMA_ALIAS', defaultValue: 'ollama-qwen',  description: 'Gateway model alias for the local model. Blank = default.'),
+    booleanParam(name: 'ENABLE_GEMINI', defaultValue: true,    description: 'Also ask Gemini, to compare with Ollama'),
+    string(name: 'GEMINI_ALIAS', defaultValue: 'gemini-flash', description: 'Gateway model alias for Gemini. Blank = default.'),
+    choice(name: 'RESPONSE_FORMAT', choices: ['json_schema', 'json_object', 'none'], description: 'How the models are asked for JSON'),
+    string(name: 'MAX_DEPLOY_ATTEMPTS', defaultValue: '2',     description: 'Deploy attempts, including retries after an accepted AI fix')
   ])
 ])
 
-helmDeploy(namespace: 'litellm') {
+helmDeploy(namespace: 'postgres') {
   aiDeployer(
-    namespace  : env.NAMESPACE ?: 'litellm',
+    namespace  : env.NAMESPACE ?: 'postgres',
     release    : 'postgres',
     logFile    : 'helm-deploy.log',
-    ollamaUrl  : params.OLLAMA_URL ?: 'http://ollama.jenkins.svc.cluster.local:11434',
-    ollamaModel: params.OLLAMA_MODEL ?: 'qwen2.5-coder:7b',
-    geminiModel: params.GEMINI_MODEL != null ? params.GEMINI_MODEL : 'gemini-3.6-flash',
-    geminiCredentialsId: 'apikey_gemini',
+    // Both models go through the LiteLLM gateway; the gateway holds the Gemini key.
+    gatewayUrl : params.GATEWAY_URL?.trim() ?: 'http://litellm-litellm-gateway.litellm.svc.cluster.local:4000',
+    gatewayCredentialsId: 'llm_gateway_key',
+    ollamaAlias: params.OLLAMA_ALIAS?.trim() ?: 'ollama-qwen',
+    geminiAlias: (params.ENABLE_GEMINI == false) ? '' : (params.GEMINI_ALIAS?.trim() ?: 'gemini-flash'),
+    responseFormat: params.RESPONSE_FORMAT ?: 'json_schema',
     maxAttempts: (params.MAX_DEPLOY_ATTEMPTS ?: '2') as int,
     approvalTimeoutMinutes: 30
   ) {
-    // Helm output goes to helm-deploy.log so it can be sent to Ollama on failure,
+    // Helm output goes to helm-deploy.log so it can be sent to the LLMs on failure,
     // and is still printed to the console.
     sh '''
       set +e
